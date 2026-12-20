@@ -1,10 +1,11 @@
 package info.gianlucacosta.helios.reflections
 
-import java.io.File
-import java.net.URLClassLoader
-
 import org.reflections.Reflections
 import org.reflections.util.{ClasspathHelper, ConfigurationBuilder}
+
+import java.net.URLClassLoader
+import java.nio.file.{Files, Path}
+import scala.collection.JavaConversions._
 
 
 object PluginsReflections {
@@ -16,23 +17,25 @@ object PluginsReflections {
     * @param pluginsDirectoryOption an optional (flat) directory containing plugin JAR files
     *
     */
-  def apply(internalRootPackage: String, pluginsDirectoryOption: Option[File]): Reflections = {
-    val externalJarFiles: Array[File] =
+  def apply(internalRootPackage: String, pluginsDirectoryOption: Option[Path]): Reflections = {
+    val externalJarFiles: Array[Path] =
       pluginsDirectoryOption
         .map(externalDirectory => {
-          if (externalDirectory.isDirectory)
-            externalDirectory
-              .listFiles()
-              .filter(_.getName.toLowerCase.endsWith(".jar"))
-          else
-            Array[File]()
+          if (Files.isDirectory(externalDirectory)) {
+            Files
+              .list(externalDirectory)
+              .iterator()
+              .toArray
+              .filter(_.endsWith(".jar"))
+          } else
+            Array[Path]()
         })
         .getOrElse(
-          Array[File]()
+          Array[Path]()
         )
 
     val reflectionsClassLoader = new URLClassLoader(
-      externalJarFiles.map(_.toURI.toURL),
+      externalJarFiles.map(_.toUri.toURL),
       getClass.getClassLoader
     )
 
@@ -40,7 +43,7 @@ object PluginsReflections {
       new ConfigurationBuilder()
         .addClassLoader(reflectionsClassLoader)
         .addUrls(ClasspathHelper.forPackage(internalRootPackage))
-        .addUrls(externalJarFiles.map(_.toURI.toURL): _*)
+        .addUrls(externalJarFiles.map(_.toUri.toURL): _*)
 
     new Reflections(configuration)
   }
