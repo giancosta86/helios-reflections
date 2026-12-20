@@ -1,9 +1,8 @@
 package info.gianlucacosta.helios.services
 
-import java.lang.reflect.Modifier
-
 import org.reflections.Reflections
 
+import java.lang.reflect.Modifier
 import scala.collection.JavaConversions._
 
 /**
@@ -30,7 +29,6 @@ class ServiceExplorer(reflections: Reflections) {
       noArgsCreator
     )
   }
-
 
   /**
     * Returns instantiated services after discovering them.
