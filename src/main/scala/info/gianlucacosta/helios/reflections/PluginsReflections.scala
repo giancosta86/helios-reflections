@@ -17,33 +17,40 @@ object PluginsReflections {
     * @param pluginsDirectoryOption an optional (flat) directory containing plugin JAR files
     *
     */
-  def apply(internalRootPackage: String, pluginsDirectoryOption: Option[Path]): Reflections = {
-    val externalJarFiles: Array[Path] =
+  def apply(internalRootPackage: Option[String] = None, pluginsDirectoryOption: Option[Path] = None): Reflections = {
+    val externalJarFiles: List[Path] =
       pluginsDirectoryOption
         .map(externalDirectory => {
           if (Files.isDirectory(externalDirectory)) {
             Files
               .list(externalDirectory)
               .iterator()
-              .toArray
+              .toList
               .filter(_.endsWith(".jar"))
           } else
-            Array[Path]()
+            Nil
         })
         .getOrElse(
-          Array[Path]()
+          Nil
         )
 
     val reflectionsClassLoader = new URLClassLoader(
-      externalJarFiles.map(_.toUri.toURL),
+      externalJarFiles.map(_.toUri.toURL).toArray,
       getClass.getClassLoader
     )
 
-    val configuration =
+    var configuration =
       new ConfigurationBuilder()
         .addClassLoader(reflectionsClassLoader)
-        .addUrls(ClasspathHelper.forPackage(internalRootPackage))
-        .addUrls(externalJarFiles.map(_.toUri.toURL): _*)
+
+    internalRootPackage.foreach(internalRootPackage => {
+        configuration =
+          configuration.addUrls(ClasspathHelper.forPackage(internalRootPackage))
+      }
+    )
+
+    configuration =
+      configuration.addUrls(externalJarFiles.map(_.toUri.toURL): _*)
 
     new Reflections(configuration)
   }
