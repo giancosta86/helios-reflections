@@ -14,28 +14,12 @@ object PluginsReflections {
     *
     * @param internalRootPackage    The given root package, which is considered <i>internal</i> - that is,
     *                               available even when the plugins directory is missing or with no files
-    * @param pluginsDirectoryOption an optional (flat) directory containing plugin JAR files
+    * @param jarFiles an optional list of plugin JAR files
     *
     */
-  def apply(internalRootPackage: Option[String] = None, pluginsDirectoryOption: Option[Path] = None): Reflections = {
-    val externalJarFiles: List[Path] =
-      pluginsDirectoryOption
-        .map(externalDirectory => {
-          if (Files.isDirectory(externalDirectory)) {
-            Files
-              .list(externalDirectory)
-              .iterator()
-              .toList
-              .filter(_.endsWith(".jar"))
-          } else
-            Nil
-        })
-        .getOrElse(
-          Nil
-        )
-
+  def apply(internalRootPackage: Option[String] = None, jarFiles: List[Path] = Nil): Reflections = {
     val reflectionsClassLoader = new URLClassLoader(
-      externalJarFiles.map(_.toUri.toURL).toArray,
+      jarFiles.map(_.toUri.toURL).toArray,
       getClass.getClassLoader
     )
 
@@ -50,7 +34,7 @@ object PluginsReflections {
     )
 
     configuration =
-      configuration.addUrls(externalJarFiles.map(_.toUri.toURL): _*)
+      configuration.addUrls(jarFiles.map(_.toUri.toURL): _*)
 
     new Reflections(configuration)
   }
