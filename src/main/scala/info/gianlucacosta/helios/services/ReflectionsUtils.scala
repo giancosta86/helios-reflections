@@ -3,7 +3,6 @@ package info.gianlucacosta.helios.services
 import org.reflections.Reflections
 
 import java.lang.reflect.Modifier
-
 import scala.collection.JavaConversions._
 
 object ReflectionsUtils {

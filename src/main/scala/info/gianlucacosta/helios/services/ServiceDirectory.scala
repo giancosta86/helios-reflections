@@ -1,9 +1,11 @@
 package info.gianlucacosta.helios.services
 
 import info.gianlucacosta.helios.files.JarDirectoryWatcher
-import info.gianlucacosta.helios.reflections.PluginsReflections
+import info.gianlucacosta.helios.reflections.ClassLoaderBuilder
+import info.gianlucacosta.helios.reflections.ClassLoaderUtils.ClassLoaderExtensions
 import info.gianlucacosta.helios.services.ReflectionsUtils.ReflectionsExtensions
 
+import java.net.{URL, URLClassLoader}
 import java.nio.file.Path
 import java.time.Duration
 
@@ -13,6 +15,12 @@ class ServiceDirectory[TService](
                                   pollInterval: Duration,
                                   internalRootPackage: Option[String] = None
                                 ) {
+  private var _classLoader: URLClassLoader =
+    new URLClassLoader(Array[URL]())
+
+  def classLoader: URLClassLoader =
+    _classLoader
+
   private var _services: List[TService] =
     Nil
 
@@ -20,11 +28,22 @@ class ServiceDirectory[TService](
     _services
 
   private def refreshServices(jarFiles: List[Path]): Unit = {
+
+    val classLoaderBuilder =
+      new ClassLoaderBuilder()
+
+    internalRootPackage
+      .foreach(classLoaderBuilder.addPackage)
+
+    jarFiles
+      .foreach(classLoaderBuilder.addJarFile)
+
+    _classLoader =
+      classLoaderBuilder.build()
+
     _services =
-      PluginsReflections(
-        internalRootPackage,
-        jarFiles
-      )
+      _classLoader
+        .createReflections()
         .findServicesOfType[TService](serviceRootClass)
   }
 
