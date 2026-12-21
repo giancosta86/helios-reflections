@@ -1,4 +1,4 @@
-# Helios - Reflection
+# Helios - Reflections
 
 *Scala library of reflection utilities*
 
