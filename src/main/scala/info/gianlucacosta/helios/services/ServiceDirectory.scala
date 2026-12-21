@@ -15,10 +15,10 @@ class ServiceDirectory[TService](
                                   pollInterval: Duration,
                                   internalRootPackage: Option[String] = None
                                 ) {
-  private var _classLoader: URLClassLoader =
+  private var _classLoader: ClassLoader =
     new URLClassLoader(Array[URL]())
 
-  def classLoader: URLClassLoader =
+  def classLoader: ClassLoader =
     _classLoader
 
   private var _services: List[TService] =
