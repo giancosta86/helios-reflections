@@ -8,17 +8,17 @@ import info.gianlucacosta.helios.services.ReflectionsUtils.ReflectionsExtensions
 import java.net.{URL, URLClassLoader}
 import java.nio.file.Path
 import java.time.Duration
+import scala.reflect.ClassTag
 
-class ServiceDirectory[TService](
-                                  serviceRootClass: Class[TService],
+class ServiceDirectory[TService : ClassTag](
                                   directory: Path,
                                   pollInterval: Duration,
                                   internalRootPackage: Option[String] = None
                                 ) {
-  private var _classLoader: ClassLoader =
+  private var _classLoader: URLClassLoader =
     new URLClassLoader(Array[URL]())
 
-  def classLoader: ClassLoader =
+  def classLoader: URLClassLoader =
     _classLoader
 
   private var _services: List[TService] =
@@ -44,10 +44,8 @@ class ServiceDirectory[TService](
     _services =
       _classLoader
         .createReflections()
-        .findServicesOfType[TService](serviceRootClass)
+        .servicesOfType[TService]
   }
-
-  refreshServices(Nil)
 
   new JarDirectoryWatcher(
     directory,

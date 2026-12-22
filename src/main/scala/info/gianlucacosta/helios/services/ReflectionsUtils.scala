@@ -4,6 +4,7 @@ import org.reflections.Reflections
 
 import java.lang.reflect.Modifier
 import scala.collection.JavaConversions._
+import scala.reflect.{ClassTag, classTag}
 
 object ReflectionsUtils {
   implicit class ReflectionsExtensions(self: Reflections) {
@@ -12,44 +13,43 @@ object ReflectionsUtils {
      *
      * Non-abstract service classes will be instantiated using the default (no-args) constructor.
      *
-     * @param serviceRootClass The root class (or interface) for the service
      * @tparam TService The generic service type
      * @return A list of instantiated services
      */
-    def findServicesOfType[TService](
-                                      serviceRootClass: Class[TService]
-                                    ): List[TService] = {
+    def servicesOfType[TService: ClassTag]: List[TService] = {
       val noArgsCreator: Class[_ <: TService] => TService =
         serviceClass => serviceClass.newInstance()
 
-      findServicesOfType(
-        serviceRootClass,
-        noArgsCreator
-      )
+      servicesOfType(noArgsCreator)
     }
 
     /**
      * Returns instantiated services after discovering them.
      *
-     * @param serviceRootClass The root class (or interface) for the service
      * @param serviceCreator   Function receiving a TService subclass and returning an instantiated TService.
      *                         It may also throw exceptions - other services won't be affected.
      * @tparam TService The generic service type
      * @return A list of instantiated services
      */
-    def findServicesOfType[TService]( //TODO! Introduce class tag?
-                                      serviceRootClass: Class[TService],
-                                      serviceCreator: Class[_ <: TService] => TService
+    def servicesOfType[TService : ClassTag](
+                                  serviceCreator: Class[_ <: TService] => TService
                                     ): List[TService] = {
       self
-        .getSubTypesOf(serviceRootClass)
+        .getSubTypesOf(
+          classTag[TService]
+            .runtimeClass
+        )
         .filter(potentialClass =>
           !Modifier.isAbstract(potentialClass.getModifiers) &&
             !potentialClass.isInterface
         )
         .map(serviceClass =>
           try {
-            Some(serviceCreator(serviceClass))
+            Some(
+              serviceCreator(
+                serviceClass.asInstanceOf[Class[TService]]
+              )
+            )
           } catch {
             case ex: Exception =>
               ex.printStackTrace(System.err)
