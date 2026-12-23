@@ -1,8 +1,8 @@
 package info.gianlucacosta.helios.services
 
+import info.gianlucacosta.helios.reflection.ClassOps._
 import org.reflections.Reflections
 
-import info.gianlucacosta.helios.reflection.ClassOps._
 import scala.collection.JavaConversions._
 import scala.reflect.{ClassTag, classTag}
 

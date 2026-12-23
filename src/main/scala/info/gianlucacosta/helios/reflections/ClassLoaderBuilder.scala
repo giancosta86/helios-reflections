@@ -4,7 +4,6 @@ import org.reflections.util.ClasspathHelper
 
 import java.net.{URL, URLClassLoader}
 import java.nio.file.Path
-import scala.collection.JavaConversions._
 
 class ClassLoaderBuilder {
   private var packages: List[String] =
