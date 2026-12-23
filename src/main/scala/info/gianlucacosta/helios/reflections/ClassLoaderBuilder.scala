@@ -1,7 +1,7 @@
 package info.gianlucacosta.helios.reflections
 
 import org.reflections.util.ClasspathHelper
-
+import collection.JavaConversions._
 import java.net.{URL, URLClassLoader}
 import java.nio.file.Path
 
