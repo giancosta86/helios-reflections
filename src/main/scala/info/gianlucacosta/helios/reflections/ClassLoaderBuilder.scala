@@ -34,7 +34,8 @@ class ClassLoaderBuilder {
       jarFiles.map(_.toUri.toURL)
 
     new URLClassLoader(
-      (packageUrls ++ jarUrls).toArray
+      (packageUrls ++ jarUrls)
+        .toArray
     )
   }
 }

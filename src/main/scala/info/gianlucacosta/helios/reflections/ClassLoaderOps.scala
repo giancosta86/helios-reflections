@@ -5,7 +5,7 @@ import org.reflections.util.ConfigurationBuilder
 
 import java.net.URLClassLoader
 
-object ClassLoaderUtils {
+object ClassLoaderOps {
   implicit class ClassLoaderExtensions(self: URLClassLoader) {
     def createReflections(): Reflections = {
       val configuration =

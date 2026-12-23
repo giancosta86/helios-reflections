@@ -2,25 +2,25 @@ package info.gianlucacosta.helios.services
 
 import org.reflections.Reflections
 
-import java.lang.reflect.Modifier
+import info.gianlucacosta.helios.reflection.ClassOps._
 import scala.collection.JavaConversions._
 import scala.reflect.{ClassTag, classTag}
 
-object ReflectionsUtils {
+object ReflectionsOps {
   implicit class ReflectionsExtensions(self: Reflections) {
     /**
      * Returns instantiated services after discovering them.
      *
      * Non-abstract service classes will be instantiated using the default (no-args) constructor.
      *
-     * @tparam TService The generic service type
-     * @return A list of instantiated services
+     * @tparam TService The service base type.
+     * @return A list of instantiated services.
      */
-    def servicesOfType[TService: ClassTag]: List[TService] = {
+    def instantiateServicesOfType[TService: ClassTag]: Set[TService] = {
       val noArgsCreator: Class[_ <: TService] => TService =
         serviceClass => serviceClass.newInstance()
 
-      servicesOfType(noArgsCreator)
+      instantiateServicesOfType(noArgsCreator)
     }
 
     /**
@@ -28,21 +28,18 @@ object ReflectionsUtils {
      *
      * @param serviceCreator   Function receiving a TService subclass and returning an instantiated TService.
      *                         It may also throw exceptions - other services won't be affected.
-     * @tparam TService The generic service type
-     * @return A list of instantiated services
+     * @tparam TService The service base type.
+     * @return A set of instantiated services.
      */
-    def servicesOfType[TService : ClassTag](
+    def instantiateServicesOfType[TService : ClassTag](
                                   serviceCreator: Class[_ <: TService] => TService
-                                    ): List[TService] = {
+                                    ): Set[TService] = {
       self
         .getSubTypesOf(
           classTag[TService]
             .runtimeClass
         )
-        .filter(potentialClass =>
-          !Modifier.isAbstract(potentialClass.getModifiers) &&
-            !potentialClass.isInterface
-        )
+        .filter(_.isConcrete)
         .map(serviceClass =>
           try {
             Some(
@@ -56,11 +53,11 @@ object ReflectionsUtils {
               None
           }
         )
-        .filter(serviceOption =>
-          serviceOption.isDefined
-        )
-        .map(_.get)
-        .toList
+        .collect {
+          case Some(serviceOption) =>
+            serviceOption
+        }
+        .toSet
     }
   }
 }
