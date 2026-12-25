@@ -22,8 +22,8 @@ class ServiceDirectory(
   def classLoader: URLClassLoader =
     _classLoader
 
-  private var reflections: Reflections =
-    new Reflections()
+  private var reflections: Option[Reflections] =
+    None
 
   private var servicesByBaseClass: Map[Class[_], Set[_ <: AnyRef]] =
     Map()
@@ -39,7 +39,10 @@ class ServiceDirectory(
     } else {
       val services =
         reflections
-          .instantiateServicesOfType[TService]
+          .map(
+            _.instantiateServicesOfType[TService]
+          )
+          .getOrElse(Set())
 
       servicesByBaseClass +=
           serviceBaseClass -> services
@@ -62,8 +65,10 @@ class ServiceDirectory(
       classLoaderBuilder.build()
 
     reflections =
-      _classLoader
-        .createReflections()
+      Some(
+        _classLoader
+          .createReflections()
+      )
 
     servicesByBaseClass =
       Map()
