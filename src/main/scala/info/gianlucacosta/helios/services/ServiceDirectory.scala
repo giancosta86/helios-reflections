@@ -6,7 +6,7 @@ import info.gianlucacosta.helios.reflections.ClassLoaderOps.ClassLoaderExtension
 import info.gianlucacosta.helios.services.ReflectionsOps.ReflectionsExtensions
 import org.reflections.Reflections
 
-import java.net.{URL, URLClassLoader}
+import java.net.URLClassLoader
 import java.nio.file.Path
 import java.time.Duration
 import scala.reflect.{ClassTag, classTag}
@@ -16,14 +16,22 @@ class ServiceDirectory(
                                   pollInterval: Duration,
                                   internalRootPackage: Option[String] = None
                                 ) {
-  private var _classLoader: URLClassLoader =
-    new URLClassLoader(Array[URL]())
+  private var _classLoader: URLClassLoader = {
+    val builder =
+      new ClassLoaderBuilder()
+
+    internalRootPackage.foreach(
+      builder.addPackage
+    )
+
+    builder.build()
+  }
 
   def classLoader: URLClassLoader =
     _classLoader
 
-  private var reflections: Option[Reflections] =
-    None
+  private var reflections: Reflections =
+    _classLoader.createReflections()
 
   private var servicesByBaseClass: Map[Class[_], Set[_ <: AnyRef]] =
     Map()
@@ -39,10 +47,7 @@ class ServiceDirectory(
     } else {
       val services =
         reflections
-          .map(
-            _.instantiateServicesOfType[TService]
-          )
-          .getOrElse(Set())
+          .instantiateServicesOfType[TService]
 
       servicesByBaseClass +=
           serviceBaseClass -> services
@@ -65,10 +70,8 @@ class ServiceDirectory(
       classLoaderBuilder.build()
 
     reflections =
-      Some(
-        _classLoader
-          .createReflections()
-      )
+      _classLoader
+        .createReflections()
 
     servicesByBaseClass =
       Map()
