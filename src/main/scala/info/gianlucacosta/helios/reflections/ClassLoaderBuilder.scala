@@ -12,14 +12,18 @@ class ClassLoaderBuilder {
   private var jarFiles: List[Path] =
     Nil
 
-  def addPackage(packageName: String): Unit = {
+  def addPackage(packageName: String): this.type = {
     packages :+=
       packageName
+
+    this
   }
 
-  def addJarFile(jarFile: Path): Unit = {
+  def addJarFile(jarFile: Path): this.type = {
     jarFiles :+=
       jarFile
+
+    this
   }
 
   def build(): URLClassLoader = {
