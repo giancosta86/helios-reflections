@@ -5,7 +5,7 @@
 
     <parent>
         <groupId>info.gianlucacosta.aurora</groupId>
-        <artifactId>scala-base</artifactId>
+        <artifactId>scala-base-giancosta86</artifactId>
         <version>10.0.0-SNAPSHOT</version>
     </parent>
 
@@ -15,6 +15,12 @@
     <packaging>jar</packaging>
 
     <description>Scala library of reflection utilities</description>
+
+    <inceptionYear>2016</inceptionYear>
+
+    <properties>
+        <github.project>helios-reflections</github.project>
+    </properties>
 
     <dependencies>
         <dependency>
