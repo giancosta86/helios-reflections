@@ -12,16 +12,19 @@ class ClassLoaderBuilder {
   private var jarFiles: List[Path] =
     Nil
 
-  def addPackage(packageName: String): this.type = {
-    packages :+=
-      packageName
+  def addPackages(packages: String*): this.type = {
+    this.packages ++=
+      packages
 
     this
   }
 
-  def addJarFile(jarFile: Path): this.type = {
-    jarFiles :+=
-      jarFile
+  def addOptionalPackage(packageOption: Option[String]): this.type =
+    addPackages(packageOption.toSeq:_*)
+
+  def addJarFiles(jarFiles: Path*): this.type = {
+    this.jarFiles ++=
+      jarFiles
 
     this
   }

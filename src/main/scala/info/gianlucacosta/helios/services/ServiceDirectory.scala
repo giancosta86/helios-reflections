@@ -16,19 +16,18 @@ class ServiceDirectory(
                                   pollInterval: Duration,
                                   internalRootPackage: Option[String] = None
                                 ) {
-  private var _classLoader: URLClassLoader = {
-    val builder =
-      new ClassLoaderBuilder()
+  private val lock =
+    new Object
 
-    internalRootPackage.foreach(
-      builder.addPackage
-    )
-
-    builder.build()
-  }
+  private var _classLoader: URLClassLoader =
+    new ClassLoaderBuilder()
+      .addOptionalPackage(internalRootPackage)
+      .build()
 
   def classLoader: URLClassLoader =
-    _classLoader
+    lock.synchronized {
+      _classLoader
+    }
 
   private var reflections: Reflections =
     _classLoader.createReflections()
@@ -36,46 +35,42 @@ class ServiceDirectory(
   private var servicesByBaseClass: Map[Class[_], Set[_ <: AnyRef]] =
     Map()
 
-  def servicesOfType[TService <: AnyRef : ClassTag]: Set[TService] = {
-    val serviceBaseClass: Class[_] =
-      classTag[TService]
-        .runtimeClass
+  def servicesOfType[TService <: AnyRef : ClassTag]: Set[TService] =
+    lock.synchronized {
+      val serviceBaseClass: Class[_] =
+        classTag[TService]
+          .runtimeClass
 
-    if (servicesByBaseClass.contains(serviceBaseClass)) {
-      servicesByBaseClass(serviceBaseClass)
-        .map(_.asInstanceOf[TService])
-    } else {
-      val services =
-        reflections
-          .instantiateServicesOfType[TService]
+      if (servicesByBaseClass.contains(serviceBaseClass)) {
+        servicesByBaseClass(serviceBaseClass)
+          .map(_.asInstanceOf[TService])
+      } else {
+        val services =
+          reflections
+            .instantiateServicesOfType[TService]
 
-      servicesByBaseClass +=
+        servicesByBaseClass +=
           serviceBaseClass -> services
 
-      services
+        services
+      }
     }
-  }
 
-  private def refreshServices(jarFiles: List[Path]): Unit = {
-    val classLoaderBuilder =
-      new ClassLoaderBuilder()
+  private def refreshServices(jarFiles: List[Path]): Unit =
+    lock.synchronized {
+      _classLoader =
+        new ClassLoaderBuilder()
+          .addOptionalPackage(internalRootPackage)
+          .addJarFiles(jarFiles:_*)
+          .build()
 
-    internalRootPackage
-      .foreach(classLoaderBuilder.addPackage)
+      reflections =
+        _classLoader
+          .createReflections()
 
-    jarFiles
-      .foreach(classLoaderBuilder.addJarFile)
-
-    _classLoader =
-      classLoaderBuilder.build()
-
-    reflections =
-      _classLoader
-        .createReflections()
-
-    servicesByBaseClass =
-      Map()
-  }
+      servicesByBaseClass =
+        Map()
+    }
 
   new JarDirectoryWatcher(
     directory,
